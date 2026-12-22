@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#faf6ee" />
+    <title>Little Word Desk — a gentler way to learn</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Ma+Shan+Zheng&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#desk" aria-label="Little Word Desk home">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span><strong>little word desk</strong><small>a tiny place to grow</small></span>
+        </a>
+        <div class="topbar-right">
+          <span class="date-label" id="today-label"></span>
+          <span class="stamp-count"><span aria-hidden="true">✉</span> <b id="stamp-count">0</b> stamps</span>
+        </div>
+      </header>
+
+      <main id="app" class="main-content" aria-live="polite"></main>
+
+      <nav class="folder-nav" aria-label="Main navigation">
+        <button class="nav-tab active" data-page="desk"><span>⌂</span>Desk</button>
+        <button class="nav-tab" data-page="learn"><span>✎</span>Learn</button>
+        <button class="nav-tab" data-page="review"><span>↻</span>Review</button>
+        <button class="nav-tab" data-page="collection"><span>✿</span>Album &amp; Shelf</button>
+        <button class="nav-tab" data-page="words"><span>▤</span>Word List</button>
+      </nav>
+      <footer class="footer-note">A little practice, a little every day <span>♡</span></footer>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
