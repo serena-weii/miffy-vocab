@@ -1,5 +1,6 @@
 const STORAGE_KEY = "little-word-desk-v1";
 const INTERVALS = [1, 2, 4, 7, 15, 30];
+const PARTS_OF_SPEECH = ["n.", "v.", "adj.", "adv.", "phrase"];
 const LEARNING_BUTTON_TRINKETS = ["pink-heart-button", "pink-flower-button", "pink-star-button", "blue-flower-button", "mint-clover-button", "yellow-star-button"];
 const POSTCARD_TRINKETS = [
   ["sage-bow", "postcard-trinket"],
@@ -95,6 +96,13 @@ const toDateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).p
 const today = () => toDateKey(new Date());
 const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+function posOptions(selected = "n.") {
+  return PARTS_OF_SPEECH.map(pos => `<option value="${pos}" ${selected === pos ? "selected" : ""}>${pos}</option>`).join("");
+}
+function normalizePos(value) {
+  const pos = String(value).trim().toLocaleLowerCase().replace(/\.$/, "");
+  return ({ n: "n.", noun: "n.", v: "v.", verb: "v.", adj: "adj.", adjective: "adj.", adv: "adv.", adverb: "adv.", phrase: "phrase", phr: "phrase" })[pos] || "";
+}
 function trinketImage(asset, className) {
   return `<img class="trinket-image ${className}" src="assets/trinkets/${asset}.png" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
 }
@@ -535,8 +543,11 @@ function renderBookLibrary() {
 
 function renderImportPanel() {
   if (!state.importOpen) return "";
-  const preview = state.importRows.length ? `<div class="import-preview"><div class="section-title"><div><h3>Check your word list</h3><p class="sticker-intro">${state.importRows.length} rows found. Edit the text or remove rows before adding.</p></div><span class="hand-note">${state.importRows.length} rows</span></div><div class="import-table-wrap"><table class="word-table import-table"><thead><tr><th>Word</th><th>Definition</th><th>Remove</th></tr></thead><tbody>${state.importRows.map((row, index) => `<tr><td><input data-import-word="${index}" value="${escapeHtml(row.word)}" aria-label="Imported word ${index + 1}" /></td><td><input data-import-definition="${index}" value="${escapeHtml(row.definition)}" aria-label="Definition for ${escapeHtml(row.word)}" /></td><td><button class="text-button danger" data-action="remove-import-row" data-index="${index}">Remove</button></td></tr>`).join("")}</tbody></table></div><h4>Add these words to</h4>${renderBookCheckboxes(state.importBookIds || [state.currentBookId], "import-bookIds", "import-book-list")}<button class="button green" data-action="save-import">Add ${state.importRows.length} words to selected books</button></div>` : "";
-  return `<section class="paper-card import-panel"><div class="section-title"><div><h2>Bring in a word list</h2><p class="sticker-intro">PDFs are read in your browser; nothing is uploaded.</p></div><button class="text-button" data-action="close-import">Close</button></div><label class="file-drop">Choose a PDF study sheet<input id="pdf-file" type="file" accept="application/pdf,.pdf" /></label><p class="import-note">Works best with selectable text and lists like “abundant — plentiful”. Scanned image PDFs need OCR; paste their text below instead.</p><p class="import-message">${escapeHtml(state.importMessage)}</p><p class="import-error" role="alert">${escapeHtml(state.importError)}</p><label class="paste-label">Or paste a word list<textarea id="paste-word-list" rows="5" placeholder="abundant - plentiful&#10;brisk: quick and energetic">${escapeHtml(state.importRawText)}</textarea></label><button class="soft-button" data-action="parse-paste">Preview pasted words</button>${preview}</section>`;
+  const preview = state.importRows.length ? `<div class="import-preview">
+    <div class="section-title"><div><h3>Check your word list</h3><p class="sticker-intro">${state.importRows.length} rows found. Edit the fields or remove rows before adding.</p></div><span class="hand-note">${state.importRows.length} rows</span></div>
+    <div class="import-table-wrap"><table class="word-table import-table"><thead><tr><th>Word</th><th>Part of speech</th><th>Definition</th><th>Example</th><th>Remove</th></tr></thead><tbody>${state.importRows.map((row, index) => `<tr><td><input data-import-word="${index}" value="${escapeHtml(row.word)}" aria-label="Imported word ${index + 1}" /></td><td><select data-import-pos="${index}" aria-label="Part of speech for ${escapeHtml(row.word)}">${posOptions(normalizePos(row.pos) || "n.")}</select></td><td><input data-import-definition="${index}" value="${escapeHtml(row.definition)}" aria-label="Definition for ${escapeHtml(row.word)}" /></td><td><input data-import-example="${index}" value="${escapeHtml(row.example || "")}" aria-label="Example for ${escapeHtml(row.word)}" /></td><td><button class="text-button danger" data-action="remove-import-row" data-index="${index}">Remove</button></td></tr>`).join("")}</tbody></table></div>
+    <h4>Add these words to</h4>${renderBookCheckboxes(state.importBookIds || [state.currentBookId], "import-bookIds", "import-book-list")}<button class="button green" data-action="save-import">Add ${state.importRows.length} words to selected books</button></div>` : "";
+  return `<section class="paper-card import-panel"><div class="section-title"><div><h2>Bring in a word list</h2><p class="sticker-intro">PDFs are read in your browser; nothing is uploaded.</p></div><button class="text-button" data-action="close-import">Close</button></div><label class="file-drop">Choose a PDF study sheet<input id="pdf-file" type="file" accept="application/pdf,.pdf" /></label><p class="import-note">Works best with selectable text and lists like “abundant — plentiful”. Scanned image PDFs need OCR; paste their text below instead.</p><p class="import-message">${escapeHtml(state.importMessage)}</p><p class="import-error" role="alert">${escapeHtml(state.importError)}</p><label class="paste-label">Or paste a word list<textarea id="paste-word-list" rows="5" placeholder="abundant | adj. | plentiful | Wildflowers were abundant along the path.&#10;brisk - quick and energetic">${escapeHtml(state.importRawText)}</textarea></label><p class="import-note">Use one entry per line: word, part of speech, definition, example. Separate columns with tabs or “|”. Simple “word - meaning” lines still work.</p><button class="soft-button" data-action="parse-paste">Preview pasted words</button>${preview}</section>`;
 }
 
 function renderWords() {
@@ -545,15 +556,15 @@ function renderWords() {
   const rows = visibleWords.map(word => {
     const due = word.learned && word.nextReviewDate ? new Date(`${word.nextReviewDate}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "New";
     const tags = word.bookIds.map(id => state.wordBooks.find(book => book.id === id)).filter(Boolean).map(book => `<span class="word-book-tag" style="--book-color:${escapeHtml(book.color)}">${escapeHtml(book.name)}</span>`).join("");
-    return `<tr data-word-row data-search="${escapeHtml(`${word.word} ${word.definition} ${word.pos}`.toLowerCase())}"><td>${escapeHtml(word.word)}<span class="pos">${escapeHtml(word.pos)}</span><div class="word-book-tags">${tags || `<span class="word-book-tag unassigned">No book</span>`}</div><details class="word-book-editor"><summary>Manage books</summary>${renderBookCheckboxes(word.bookIds, "word-bookIds", "inline-book-list").replaceAll('name="word-bookIds"', `name="word-bookIds" data-word-book="${escapeHtml(word.id)}"`)}</details></td><td>${escapeHtml(word.definition)}</td><td>${escapeHtml(word.example)}</td><td><span class="level-dots">${"●".repeat(Math.min(word.level, 6))}${"○".repeat(6 - Math.min(word.level, 6))}</span></td><td>${escapeHtml(due)}</td><td><button class="table-audio" data-action="speak" data-word="${escapeHtml(word.word)}" aria-label="Hear ${escapeHtml(word.word)}">♫</button></td></tr>`;
+    return `<tr data-word-row data-search="${escapeHtml(`${word.word} ${word.definition} ${word.pos}`.toLowerCase())}"><td>${escapeHtml(word.word)}<span class="pos">${escapeHtml(word.pos)}</span><div class="word-book-tags">${tags || `<span class="word-book-tag unassigned">No book</span>`}</div><details class="word-book-editor"><summary>Manage books</summary>${renderBookCheckboxes(word.bookIds, "word-bookIds", "inline-book-list").replaceAll('name="word-bookIds"', `name="word-bookIds" data-word-book="${escapeHtml(word.id)}"`)}</details></td><td>${escapeHtml(word.definition)}</td><td>${escapeHtml(word.example)}</td><td><span class="level-dots">${"●".repeat(Math.min(word.level, 6))}${"○".repeat(6 - Math.min(word.level, 6))}</span></td><td>${escapeHtml(due)}</td><td><button class="table-audio" data-action="speak" data-word="${escapeHtml(word.word)}" aria-label="Hear ${escapeHtml(word.word)}">♫</button></td><td><button class="text-button danger" data-action="delete-word" data-id="${escapeHtml(word.id)}" aria-label="Delete ${escapeHtml(word.word)}">Delete</button></td></tr>`;
   }).join("");
   const selectedBookIds = state.wordBooks.some(book => book.id === state.currentBookId) ? [state.currentBookId] : [];
   return `${heading("YOUR WORD BOOKS", "A collection in progress.", `${state.words.length} unique words. A word can live in several books while keeping one shared review schedule.`)}
     ${renderBookSelector()}${renderBookLibrary()}
     <div class="word-tools"><input class="search-input" id="word-search" type="search" placeholder="Find a word or meaning…" aria-label="Search words" /><label class="filter-label">Show<select id="word-book-filter"><option value="all" ${filter === "all" ? "selected" : ""}>All books</option>${state.wordBooks.map(book => `<option value="${escapeHtml(book.id)}" ${filter === book.id ? "selected" : ""}>${escapeHtml(book.name)}</option>`).join("")}</select></label><span class="hand-note">${visibleWords.length} words shown</span><button class="button blue" data-action="open-import">Import from PDF</button></div>
     ${renderImportPanel()}
-    <div class="word-list-wrap"><table class="word-table"><thead><tr><th>Word &amp; books</th><th>Meaning</th><th>Example</th><th>Level</th><th>Next look</th><th>Audio</th></tr></thead><tbody>${rows || `<tr><td colspan="6">No words in this view yet. Add a word or import a list.</td></tr>`}</tbody></table></div>
-    <form class="paper-card word-form" id="add-word-form"><h2>Pin a new word to your collection</h2><input name="word" type="text" required maxlength="40" placeholder="English word" aria-label="English word" /><select name="pos" aria-label="Part of speech"><option>n.</option><option>v.</option><option>adj.</option><option>adv.</option><option>phrase</option></select><input class="form-wide" name="definition" type="text" required maxlength="180" placeholder="What does it mean?" aria-label="Definition" /><input class="form-wide" name="example" type="text" required maxlength="180" placeholder="A short example sentence" aria-label="Example sentence" /><input name="phonetic" type="text" maxlength="40" placeholder="Pronunciation (optional)" aria-label="Pronunciation" /><fieldset class="form-wide book-fieldset"><legend>Add this word to one or more books</legend>${renderBookCheckboxes(selectedBookIds, "bookIds", "word-form-book-list")}</fieldset><button class="button" type="submit">＋ Add to word box</button><p class="form-help">New words start in the selected book or books. One shared word means one shared review schedule.</p></form>`;
+    <div class="word-list-wrap"><table class="word-table"><thead><tr><th>Word &amp; books</th><th>Meaning</th><th>Example</th><th>Level</th><th>Next look</th><th>Audio</th><th>Action</th></tr></thead><tbody>${rows || `<tr><td colspan="7">No words in this view yet. Add a word or import a list.</td></tr>`}</tbody></table></div>
+    <form class="paper-card word-form" id="add-word-form"><h2>Pin a new word to your collection</h2><input name="word" type="text" required maxlength="40" placeholder="English word" aria-label="English word" /><select name="pos" aria-label="Part of speech">${posOptions()}</select><input class="form-wide" name="definition" type="text" required maxlength="180" placeholder="What does it mean?" aria-label="Definition" /><input class="form-wide" name="example" type="text" required maxlength="180" placeholder="A short example sentence" aria-label="Example sentence" /><input name="phonetic" type="text" maxlength="40" placeholder="Pronunciation (optional)" aria-label="Pronunciation" /><fieldset class="form-wide book-fieldset"><legend>Add this word to one or more books</legend>${renderBookCheckboxes(selectedBookIds, "bookIds", "word-form-book-list")}</fieldset><button class="button" type="submit">＋ Add to word box</button><p class="form-help">New words start in the selected book or books. One shared word means one shared review schedule.</p></form>`;
 }
 
 function parseVocabularyText(text) {
@@ -561,14 +572,45 @@ function parseVocabularyText(text) {
   const seen = new Set();
   text.split(/\r?\n/).forEach(line => {
     const cleaned = line.trim().replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "");
-    const match = cleaned.match(/^(.+?)\s*(?:\t+|[:：]|[–—-])\s*(.+)$/u);
-    if (!match) return;
-    const word = match[1].trim().replace(/^["'“”]+|["'“”]+$/g, "");
-    const definition = match[2].trim().replace(/^["'“”]+|["'“”]+$/g, "");
+    if (!cleaned) return;
+    const cleanCell = value => value.trim().replace(/^["'“”]+|["'“”]+$/g, "");
+    let word = "";
+    let pos = "n.";
+    let definition = "";
+    let example = "";
+    const delimiter = cleaned.includes("\t") ? "\t" : cleaned.includes("|") ? "|" : "";
+    if (delimiter) {
+      const columns = cleaned.split(delimiter).map(cleanCell);
+      word = columns[0] || "";
+      const columnPos = normalizePos(columns[1] || "");
+      const trailingPos = normalizePos(columns[3] || "");
+      if (columnPos) {
+        pos = columnPos;
+        definition = columns[2] || "";
+        example = columns.slice(3).join(" ").trim();
+      } else if (columns.length >= 4 && trailingPos) {
+        definition = columns[1] || "";
+        example = columns[2] || "";
+        pos = trailingPos;
+      } else {
+        definition = columns[1] || "";
+        example = columns.slice(2).join(" ").trim();
+      }
+    } else {
+      const match = cleaned.match(/^(.+?)\s*(?:[:：]|[–—-])\s*(.+)$/u);
+      if (!match) return;
+      word = cleanCell(match[1]);
+      definition = cleanCell(match[2]);
+      const suffixPos = word.match(/^(.*?)\s+\((n\.?|noun|v\.?|verb|adj\.?|adjective|adv\.?|adverb|phrase)\)$/i);
+      if (suffixPos) {
+        word = suffixPos[1].trim();
+        pos = normalizePos(suffixPos[2]) || pos;
+      }
+    }
     const key = word.toLocaleLowerCase();
     if (!word || !definition || seen.has(key)) return;
     seen.add(key);
-    parsed.push({ word, definition });
+    parsed.push({ word, pos, definition, example });
   });
   return parsed;
 }
@@ -700,14 +742,16 @@ document.addEventListener("click", event => {
     state.importRawText = document.querySelector("#paste-word-list")?.value || "";
     state.importRows = parseVocabularyText(state.importRawText);
     state.importMessage = state.importRows.length ? `Found ${state.importRows.length} vocabulary pairs.` : "";
-    state.importError = state.importRows.length ? "" : "No word-definition pairs found. Try “word - definition”, “word: definition”, or one pair per line.";
+    state.importError = state.importRows.length ? "" : "No words found. Try “word - definition” or columns separated by tabs or “|”: word, part of speech, definition, example.";
   } else if (name === "remove-import-row") {
     state.importRows.splice(Number(action.dataset.index), 1);
   } else if (name === "save-import") {
     const selectedBooks = [...document.querySelectorAll('input[name="import-bookIds"]:checked')].map(input => input.value);
     const rows = state.importRows.map((row, index) => ({
       word: document.querySelector(`[data-import-word="${index}"]`)?.value.trim() || "",
-      definition: document.querySelector(`[data-import-definition="${index}"]`)?.value.trim() || ""
+      pos: normalizePos(document.querySelector(`[data-import-pos="${index}"]`)?.value || row.pos) || "n.",
+      definition: document.querySelector(`[data-import-definition="${index}"]`)?.value.trim() || "",
+      example: document.querySelector(`[data-import-example="${index}"]`)?.value.trim() || ""
     })).filter(row => row.word && row.definition);
     if (!selectedBooks.length) {
       state.importError = "Choose at least one Word Book for these words.";
@@ -720,8 +764,8 @@ document.addEventListener("click", event => {
         let word = state.words.find(item => item.word.toLocaleLowerCase() === row.word.toLocaleLowerCase());
         if (!word) {
           word = {
-            id: `custom-${Date.now()}-${added}`, word: row.word, pos: "n.", definition: row.definition,
-            phonetic: "/say it aloud/", example: `The word “${row.word}” came from your word list.`,
+            id: `custom-${Date.now()}-${added}`, word: row.word, pos: row.pos, definition: row.definition,
+            phonetic: "/say it aloud/", example: row.example || `The word “${row.word}” came from your word list.`,
             bookIds: [], level: 0, lastReviewed: null, nextReviewDate: null, learned: false, custom: true
           };
           state.words.push(word);
@@ -740,6 +784,16 @@ document.addEventListener("click", event => {
       checkMilestones();
       save();
       toast(`${added} new words added to your selected books.`);
+    }
+  } else if (name === "delete-word") {
+    const word = state.words.find(item => item.id === action.dataset.id);
+    if (word && window.confirm(`Delete “${word.word}” from your collection? This removes it from every book and clears its review history.`)) {
+      state.words = state.words.filter(item => item.id !== word.id);
+      state.learnedIds = state.learnedIds.filter(id => id !== word.id);
+      if (state.quiz?.wordId === word.id) state.quiz = null;
+      state.flashRevealed = false;
+      save();
+      toast(`“${word.word}” deleted from your collection.`);
     }
   } else if (name === "rename-book") {
     const book = state.wordBooks.find(item => item.id === action.dataset.id);
@@ -911,12 +965,17 @@ document.addEventListener("input", event => {
   }
   const wordIndex = event.target.dataset.importWord;
   const definitionIndex = event.target.dataset.importDefinition;
+  const exampleIndex = event.target.dataset.importExample;
   if (wordIndex !== undefined && state.importRows[Number(wordIndex)]) state.importRows[Number(wordIndex)].word = event.target.value;
   if (definitionIndex !== undefined && state.importRows[Number(definitionIndex)]) state.importRows[Number(definitionIndex)].definition = event.target.value;
+  if (exampleIndex !== undefined && state.importRows[Number(exampleIndex)]) state.importRows[Number(exampleIndex)].example = event.target.value;
 });
 
 document.addEventListener("change", event => {
-  if (event.target.matches("[data-word-book]")) {
+  if (event.target.matches("[data-import-pos]")) {
+    const index = Number(event.target.dataset.importPos);
+    if (state.importRows[index]) state.importRows[index].pos = normalizePos(event.target.value) || "n.";
+  } else if (event.target.matches("[data-word-book]")) {
     const word = state.words.find(item => item.id === event.target.dataset.wordBook);
     if (!word) return;
     const bookId = event.target.value;
